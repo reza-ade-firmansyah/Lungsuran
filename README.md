@@ -13,7 +13,7 @@ Dibuat untuk Project AAS mata kuliah Pemrograman Mobile.
 |---|---|
 | Autentikasi | Register, login, logout (Supabase Auth). Aplikasi bisa dijelajahi tanpa login; login dibutuhkan saat beli/jual |
 | Dashboard | Beranda (banner, kategori, barang terbaru), katalog dengan pencarian dan filter, profil |
-| Create | Jual barang baru, tambah ke keranjang, buat pesanan, admin menambah kategori/banner |
+| Create | Jual barang baru, tambah ke keranjang, buat pesanan, pembayaran QRIS, admin menambah kategori/banner |
 | Read | Daftar dan detail barang, keranjang, pesanan, penjualan |
 | Update | Edit barang, ubah nama profil, admin mengubah kategori/banner dan status pesanan |
 | Delete | Hapus barang (dengan konfirmasi), hapus dari keranjang, batalkan pesanan, admin menghapus kategori/banner |
@@ -34,6 +34,18 @@ Aplikasi ini terhubung ke **Supabase Cloud** (bukan data lokal/static):
 Peran: **pembeli/penjual** (pengguna biasa) dan **admin** (kelola kategori, banner, verifikasi pembayaran).
 Pembayaran manual: transfer/QRIS, unggah bukti, admin memverifikasi. Ubah rekening di `lib/config.dart`.
 
+
+
+## Pembayaran QRIS (setelah checkout)
+
+Setelah pesanan dibuat (status **Menunggu pembayaran**), pembeli diarahkan ke halaman pesanan dengan kartu **Pembayaran Scan QRIS**:
+
+- **Kode QR dinamis per nominal pesanan** — payload mengikuti struktur EMVCo/QRIS (tag nominal `54`, mata uang IDR `360`, referensi pesanan `LNS-xxxxx`, checksum CRC16) dirender menggunakan paket `qr_flutter` dan dapat dipindai aplikasi QR reader.
+- **Opsi 1 — Sudah Scan & Bayar (Simulasi QRIS):** memanggil RPC `confirm_qris_payment(p_order)` di Supabase (security definer + cek pembeli pemilik pesanan), status pesanan langsung menjadi `dibayar` dan `payment_method = 'qris'`. Tombol ini disediakan agar demo/presentasi tugas tidak memindahkan uang asli.
+- **Opsi 2 — Unggah Bukti Scan / Screenshot:** pembeli mengunggah screenshot hasil pembayaran ke bucket Storage `payments`; status menjadi `menunggu_verifikasi` dan diverifikasi oleh Admin.
+- Metode lama (transfer bank manual) tetap tersedia di menu lipat *Metode lain: Transfer bank manual*.
+
+> Catatan: ini adalah simulasi QRIS untuk kebutuhan tugas. Pencairan dana QRIS nyata memerlukan merchant ID resmi dari penyedia pembayaran (bank/PSP). Unit test payload & CRC16 ada di `test/qris_test.dart`.
 
 ## Akun demo (untuk pengujian / presentasi)
 
