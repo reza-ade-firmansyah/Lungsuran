@@ -222,6 +222,10 @@ class Repo {
     await sb.rpc('submit_payment', params: {'p_order': orderId, 'p_proof': proofPath});
   }
 
+  static Future<void> confirmQrisPayment(int orderId) async {
+    await sb.rpc('confirm_qris_payment', params: {'p_order': orderId});
+  }
+
   static Future<void> cancelOrder(int orderId) async {
     await sb.rpc('cancel_order', params: {'p_order': orderId});
   }

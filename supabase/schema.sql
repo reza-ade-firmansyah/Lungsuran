@@ -1,5 +1,5 @@
 -- =====================================================================
--- THRIFTLY - skema database Supabase (PostgreSQL)
+-- LUNGSURAN - skema database Supabase (PostgreSQL)
 -- Jalankan seluruh file ini sekali di: Supabase > SQL Editor > New query
 -- =====================================================================
 
@@ -58,6 +58,7 @@ create table if not exists public.orders (
     'menunggu_pembayaran', 'menunggu_verifikasi', 'dibayar',
     'dikirim', 'selesai', 'dibatalkan')),
   payment_proof text,
+  payment_method text check (payment_method in ('qris', 'transfer')),
   created_at timestamptz not null default now()
 );
 
@@ -224,15 +225,29 @@ begin
 end;
 $$;
 
+alter table public.orders add column if not exists payment_method text check (payment_method in ('qris', 'transfer'));
+
 create or replace function public.submit_payment(p_order bigint, p_proof text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_order_buyer(p_order) then raise exception 'Pesanan tidak ditemukan'; end if;
-  update public.orders set payment_proof = p_proof, status = 'menunggu_verifikasi'
+  update public.orders set payment_proof = p_proof, payment_method = 'transfer', status = 'menunggu_verifikasi'
    where id = p_order and status = 'menunggu_pembayaran';
   if not found then raise exception 'Pesanan tidak dapat menerima bukti pembayaran'; end if;
 end;
 $$;
+
+create or replace function public.confirm_qris_payment(p_order bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_order_buyer(p_order) then raise exception 'Pesanan tidak ditemukan'; end if;
+  update public.orders set payment_method = 'qris', status = 'dibayar'
+   where id = p_order and status = 'menunggu_pembayaran';
+  if not found then raise exception 'Pesanan tidak dapat dibayar (status sudah berubah)'; end if;
+end;
+$$;
+
+grant execute on function public.confirm_qris_payment(bigint) to authenticated;
 
 create or replace function public.cancel_order(p_order bigint) returns void
 language plpgsql security definer set search_path = public as $$

@@ -8,6 +8,7 @@ import '../repository.dart';
 import '../theme.dart';
 import '../utils.dart';
 import '../widgets.dart';
+import '../qris.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   const OrderDetailScreen({super.key, required this.orderId});
@@ -63,6 +64,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           bucket: 'payments', folder: Repo.uid!, file: file);
       await Repo.submitPayment(o.id, path);
     }, 'Bukti pembayaran terkirim');
+  }
+
+  Future<void> _payQrisDemo(AppOrder o) async {
+    await _run(() => Repo.confirmQrisPayment(o.id),
+        'Pembayaran QRIS berhasil (simulasi). Status pesanan jadi Dibayar.');
   }
 
   Future<void> _showProof(String path) async {
@@ -157,32 +163,41 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               const SizedBox(height: 4),
               Text(o.address),
               const SizedBox(height: 20),
+              if (o.paymentMethod != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                    'Metode pembayaran: ${o.paymentMethod == 'qris' ? 'QRIS' : 'Transfer bank'}',
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: kMuted)),
+              ],
               if (isBuyer && o.status == 'menunggu_pembayaran') ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: kSand,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Cara pembayaran',
-                          style: TextStyle(fontWeight: FontWeight.w800)),
-                      SizedBox(height: 6),
-                      Text('${PaymentConfig.bankName} ${PaymentConfig.accountNumber}'),
-                      Text('a.n. ${PaymentConfig.accountHolder}'),
-                      SizedBox(height: 6),
-                      Text(PaymentConfig.note,
-                          style: TextStyle(color: kMuted, fontSize: 13)),
-                    ],
-                  ),
+                QrisPaymentCard(
+                  orderId: o.id,
+                  total: o.total,
+                  busy: _busy,
+                  onSimulatePaid: () => _payQrisDemo(o),
+                  onUploadProof: () => _uploadProof(o),
                 ),
                 const SizedBox(height: 12),
-                FilledButton.icon(
-                  icon: const Icon(Icons.upload_file),
-                  label: const Text('Unggah bukti pembayaran'),
-                  onPressed: _busy ? null : () => _uploadProof(o),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('Metode lain: Transfer bank manual',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: kSand,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${PaymentConfig.bankName} ${PaymentConfig.accountNumber}\n'
+                        'a.n. ${PaymentConfig.accountHolder}\n\n'
+                        '${PaymentConfig.note}',
+                        style: const TextStyle(fontSize: 12, color: kMuted, height: 1.4),
+                      ),
+                    ),
+                  ],
                 ),
               ],
               if ((o.paymentProof ?? '').isNotEmpty && (isBuyer || isAdmin)) ...[

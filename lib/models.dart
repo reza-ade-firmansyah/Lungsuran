@@ -113,6 +113,7 @@ class AppOrder {
     required this.items,
     this.buyerName,
     this.paymentProof,
+    this.paymentMethod,
   });
 
   final int id;
@@ -122,6 +123,7 @@ class AppOrder {
   final String address;
   final String status;
   final String? paymentProof;
+  final String? paymentMethod;
   final DateTime createdAt;
   final List<OrderItem> items;
 
@@ -133,6 +135,7 @@ class AppOrder {
         address: m['address'] as String,
         status: m['status'] as String,
         paymentProof: m['payment_proof'] as String?,
+        paymentMethod: m['payment_method'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
         items: ((m['order_items'] as List?) ?? [])
             .map((e) => OrderItem.fromMap(Map<String, dynamic>.from(e as Map)))
