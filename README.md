@@ -5,7 +5,7 @@ Dibuat untuk Project AAS mata kuliah Pemrograman Mobile.
 
 ## Tampilan
 
-![Beranda Lungsuran](docs/screenshots/beranda.png)
+![Beranda Lungsuran](/beranda.png)
 
 ## Fitur
 
